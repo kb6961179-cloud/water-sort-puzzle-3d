@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>3D Water Sort Puzzle</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: #120929;
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+  .game-wrapper {
+    width: 100%;
+    max-width: 480px;
+    height: 100vh;
+    max-height: 860px;
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(165deg, #4b158a 0%, #2b136c 45%, #16297a 100%);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    position: relative;
+    overflow: hidden;
+  }
+  @media (min-width: 500px) {
+    .game-wrapper {
+      height: 92vh;
+      border-radius: 24px;
+      border: 2px solid rgba(255, 255, 255, 0.15);
+    }
+  }
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background: rgba(15, 8, 38, 0.55);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    z-index: 10;
+  }
+  .stat-group {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .stat-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .stat-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: #b8a6e8;
+    font-weight: 700;
+  }
+  .stat-value {
+    font-size: 16px;
+    font-weight: 800;
+    color: #fff;
+    margin-top: 2px;
+  }
+  .stars-display {
+    display: flex;
+    gap: 3px;
+    font-size: 16px;
+    margin-top: 1px;
+  }
+  .star-active {
+    color: #ffd43b;
+    text-shadow: 0 0 8px rgba(255, 212, 59, 0.7);
+  }
+  .star-inactive {
+    color: rgba(255, 255, 255, 0.25);
+  }
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .icon-btn {
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #fff;
+    border-radius: 12px;
+    padding: 7px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: transform 0.1s, background 0.2s;
+  }
+  .icon-btn:active {
+    transform: scale(0.94);
+  }
+  .icon-btn.daily-active {
+    background: linear-gradient(135deg, #ff6b6b, #f06595);
+    border-color: #ffc9c9;
+  }
+  .canvas-area {
+    flex: 1;
+    position: relative;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: manipulation;
+  }
+  .bottom-controls {
+    padding: 12px 14px 16px;
+    background: rgba(15, 8, 38, 0.65);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 10;
+  }
+  .control-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .ctrl-btn {
+    background: rgba(255, 255, 255, 0.13);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #fff;
+    border-radius: 14px;
+    padding: 10px 6px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    transition: transform 0.1s, background 0.2s;
+  }
+  .ctrl-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.22);
+  }
+  .ctrl-btn:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+  .ctrl-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .ctrl-icon {
+    font-size: 17px;
+  }
+  .level-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  select.level-select {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #fff;
+    border-radius: 12px;
+    padding: 9px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    outline: none;
+    cursor: pointer;
+  }
+  select.level-select option {
+    background: #231157;
+    color: #fff;
+  }
+  .theme-btn {
+    background: linear-gradient(135deg, #5c7cfa, #845ef7);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: #fff;
+    border-radius: 12px;
+    padding: 9px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .theme-btn:active {
+    transform: scale(0.95);
+  }
+  /* Win Modal */
+  .modal-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(12, 6, 32, 0.78);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 30;
+    padding: 20px;
+  }
+  .modal-overlay.show {
+    display: flex;
+  }
+  .modal-card {
+    background: linear-gradient(160deg, #3b1778, #1c246b);
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    border-radius: 24px;
+    padding: 26px 22px;
+    width: 100%;
+    max-width: 340px;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    animation: popIn 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+  @keyframes popIn {
+    from { transform: scale(0.8); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .modal-title {
+    font-size: 24px;
+    font-weight: 900;
+    margin-bottom: 6px;
+    color: #fff;
+  }
+  .modal-sub {
+    font-size: 14px;
+    color: #d0c4f7;
+    margin-bottom: 16px;
+  }
+  .modal-stars {
+    font-size: 38px;
+    margin-bottom: 20px;
+    letter-spacing: 6px;
+  }
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+  }
+  .primary-btn {
+    flex: 1;
+    background: linear-gradient(135deg, #20c997, #12b886);
+    border: none;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 800;
+    padding: 12px;
+    border-radius: 14px;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(18, 184, 134, 0.4);
+  }
+  .secondary-btn {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 12px;
+    border-radius: 14px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div class="game-wrapper">
+  <!-- Top Score, Level & Stars Header -->
+  <div class="top-bar">
+    <div class="stat-group">
+      <div class="stat-box">
+        <span class="stat-label" id="modeLabel">Level</span>
+        <span class="stat-value" id="levelDisplay">1 / 50</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Moves</span>
+        <span class="stat-value" id="movesDisplay">0</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Rating</span>
+        <div class="stars-display" id="topStars">
+          <span class="star-active">★</span>
+          <span class="star-active">★</span>
+          <span class="star-active">★</span>
+        </div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="dailyBtn" title="Daily Challenge">📅 Daily</button>
+      <button class="icon-btn" id="muteBtn" title="Toggle Sound">🔊</button>
+    </div>
+  </div>
+
+  <!-- Centered Play Area Canvas -->
+  <div class="canvas-area" id="canvasContainer">
+    <canvas id="gameCanvas"></canvas>
+  </div>
+
+  <!-- Bottom Controls -->
+  <div class="bottom-controls">
+    <div class="control-row">
+      <button class="ctrl-btn" id="hintBtn">
+        <span class="ctrl-icon">💡</span>
+        <span>Hint</span>
+      </button>
+      <button class="ctrl-btn" id="undoBtn">
+        <span class="ctrl-icon">↩️</span>
+        <span>Undo</span>
+      </button>
+      <button class="ctrl-btn" id="extraBottleBtn">
+        <span class="ctrl-icon">🧪+</span>
+        <span>+1 Bottle</span>
+      </button>
+      <button class="ctrl-btn" id="restartBtn">
+        <span class="ctrl-icon">🔄</span>
+        <span>Restart</span>
+      </button>
+    </div>
+    <div class="level-bar">
+      <select class="level-select" id="levelSelect"></select>
+      <button class="theme-btn" id="themeBtn">🎨 Classic</button>
+    </div>
+  </div>
+
+  <!-- Level Complete Modal -->
+  <div class="modal-overlay" id="winModal">
+    <div class="modal-card">
+      <div class="modal-title" id="winTitle">Level Cleared!</div>
+      <div class="modal-sub" id="winSub">Solved in 10 moves</div>
+      <div class="modal-stars" id="winStars">★★★</div>
+      <div class="modal-actions">
+        <button class="secondary-btn" id="replayModalBtn">Replay</button>
+        <button class="primary-btn" id="nextModalBtn">Next Level</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const container = document.getElementById('canvasContainer');
+
+  // UI Elements
+  const levelDisplay = document.getElementById('levelDisplay');
+  const modeLabel = document.getElementById('modeLabel');
+  const movesDisplay = document.getElementById('movesDisplay');
+  const topStars = document.getElementById('topStars');
+  const levelSelect = document.getElementById('levelSelect');
+  const themeBtn = document.getElementById('themeBtn');
+  const dailyBtn = document.getElementById('dailyBtn');
+  const muteBtn = document.getElementById('muteBtn');
+  const hintBtn = document.getElementById('hintBtn');
+  const undoBtn = document.getElementById('undoBtn');
+  const extraBottleBtn = document.getElementById('extraBottleBtn');
+  const restartBtn = document.getElementById('restartBtn');
+  const winModal = document.getElementById('winModal');
+  const winTitle = document.getElementById('winTitle');
+  const winSub = document.getElementById('winSub');
+  const winStars = document.getElementById('winStars');
+  const replayModalBtn = document.getElementById('replayModalBtn');
+  const nextModalBtn = document.getElementById('nextModalBtn');
+
+  // Themes with rich dark & glossy color pairs
+  const THEMES = [
+    {
+      name: 'Classic',
+      bgTop: '#4b158a',
+      bgMid: '#2b136c',
+      bgBot: '#16297a',
+      colors: [
+        { base: '#d91c24', dark: '#7a090e', light: '#ff6b72' }, // Deep Crimson
+        { base: '#e6b800', dark: '#8c6900', light: '#fff066' }, // Rich Gold
+        { base: '#0d6efd', dark: '#052c65', light: '#6ea8fe' }, // Royal Blue
+        { base: '#198754', dark: '#093b24', light: '#5cd69d' }, // Emerald Green
+        { base: '#9d17b5', dark: '#4d0659', light: '#e56ef7' }, // Vivid Magenta
+        { base: '#e8590c', dark: '#7a2900', light: '#ffa94d' }, // Burnt Orange
+        { base: '#0ca678', dark: '#044d37', light: '#63e6be' }, // Deep Teal
+        { base: '#d63384', dark: '#6b113e', light: '#f783ac' }, // Berry Pink
+        { base: '#5f3dc4', dark: '#2b1669', light: '#b197fc' }, // Indigo Violet
+        { base: '#5c940d', dark: '#2b4704', light: '#a9e34b' }  // Olive Lime
+      ]
+    },
+    {
+      name: 'Gemstone',
+      bgTop: '#2b0f54',
+      bgMid: '#1b1b4b',
+      bgBot: '#0f3460',
+      colors: [
+        { base: '#c92a2a', dark: '#5c0b0b', light: '#ff8787' }, // Ruby
+        { base: '#1864ab', dark: '#072747', light: '#74c0fc' }, // Sapphire
+        { base: '#2b8a3e', dark: '#0d3b17', light: '#8ce99a' }, // Emerald
+        { base: '#862e9c', dark: '#3b0d47', light: '#e599f7' }, // Amethyst
+        { base: '#d9480f', dark: '#5c1a03', light: '#ffc078' }, // Amber
+        { base: '#0b7285', dark: '#033038', light: '#66d9e8' }, // Aquamarine
+        { base: '#a61e4d', dark: '#47081e', light: '#faa2c1' }, // Garnet
+        { base: '#e67700', dark: '#663300', light: '#ffe066' }, // Citrine
+        { base: '#364fc7', dark: '#121d54', light: '#91a7ff' }, // Tanzanite
+        { base: '#495057', dark: '#1a1d20', light: '#ced4da' }  // Onyx
+      ]
+    },
+    {
+      name: 'Neon Night',
+      bgTop: '#3b0764',
+      bgMid: '#1e1b4b',
+      bgBot: '#090d2e',
+      colors: [
+        { base: '#ff0055', dark: '#700025', light: '#ff80aa' },
+        { base: '#00d2ff', dark: '#00566b', light: '#99ecff' },
+        { base: '#00e676', dark: '#005c2f', light: '#80ffbf' },
+        { base: '#ffea00', dark: '#6e6500', light: '#fff799' },
+        { base: '#d500f9', dark: '#560066', light: '#f080ff' },
+        { base: '#ff6d00', dark: '#6b2d00', light: '#ffb880' },
+        { base: '#2979ff', dark: '#0c3170', light: '#8cb8ff' },
+        { base: '#1de9b6', dark: '#095c47', light: '#8cf7dc' },
+        { base: '#f50057', dark: '#660024', light: '#ff80ab' },
+        { base: '#76ff03', dark: '#2d6300', light: '#beff85' }
+      ]
+    },
+    {
+      name: 'Sunset',
+      bgTop: '#5c164e',
+      bgMid: '#3a1459',
+      bgBot: '#1d1e5c',
+      colors: [
+        { base: '#e03131', dark: '#660e0e', light: '#ffa8a8' },
+        { base: '#f76707', dark: '#6e2a00', light: '#ffc078' },
+        { base: '#f59f00', dark: '#6b4300', light: '#ffe066' },
+        { base: '#ae3ec9', dark: '#491257', light: '#e599f7' },
+        { base: '#c2255c', dark: '#540b24', light: '#faa2c1' },
+        { base: '#3b5bdb', dark: '#14235c', light: '#91a7ff' },
+        { base: '#0ca678', dark: '#044230', light: '#63e6be' },
+        { base: '#7048e8', dark: '#2a1666', light: '#b197fc' },
+        { base: '#d6336c', dark: '#5c112b', light: '#f783ac' },
+        { base: '#2f9e44', dark: '#103d19', light: '#8ce99a' }
+      ]
+    }
+  ];
+
+  // Sound Synthesizer (Web Audio API)
+  let audioCtx = null;
+  let isMuted = false;
+
+  function initAudio() {
+    if (!audioCtx) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (AudioContext) audioCtx = new AudioContext();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  function playSound(type) {
+    if (isMuted) return;
+    initAudio();
+    if (!audioCtx) return;
+
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    if (type === 'select') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(420, now);
+      osc.frequency.exponentialRampToValueAtTime(640, now + 0.08);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      osc.start(now);
+      osc.stop(now + 0.09);
+    } else if (type === 'deselect') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(340, now + 0.08);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      osc.start(now);
+      osc.stop(now + 0.09);
+    } else if (type === 'pour') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(300, now);
+      osc.frequency.linearRampToValueAtTime(520, now + 0.28);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+      osc.start(now);
+      osc.stop(now + 0.32);
+    } else if (type === 'error') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(160, now);
+      osc.frequency.linearRampToValueAtTime(120, now + 0.14);
+      gain.gain.setValueAtTime(0.1, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc.start(now);
+      osc.stop(now + 0.15);
+    } else if (type === 'bottleComplete') {
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(freq, now + idx * 0.055);
+        g.gain.setValueAtTime(0.12, now + idx * 0.055);
+        g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.055 + 0.25);
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start(now + idx * 0.055);
+        o.stop(now + idx * 0.055 + 0.25);
+      });
+    } else if (type === 'win') {
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((freq, idx) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(freq, now + idx * 0.08);
+        g.gain.setValueAtTime(0.16, now + idx * 0.08);
+        g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.45);
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start(now + idx * 0.08);
+        o.stop(now + idx * 0.08 + 0.45);
+      });
+    }
+  }
+
+  // Deterministic Seeded PRNG for Levels & Daily Challenge
+  function mulberry32(a) {
+    return function() {
+      let t = a += 0x6D2B79F5;
+      t = Math.imul(t ^ t >>> 15, t | 1);
+      t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  const TOTAL_LEVELS = 50;
+  const CAPACITY = 4;
+  let currentLevel = 1;
+  let isDailyMode = false;
+  let themeIndex = 0;
+  let savedStars = JSON.parse(localStorage.getItem('ws_stars_v1') || '{}');
+
+  // Game State
+  let bottles = []; // Array of arrays of color indices
+  let completedFlags = []; // Track which bottles already celebrated
+  let history = [];
+  let moves = 0;
+  let parMoves = 10;
+  let extraBottlesUsed = 0;
+  let selectedIdx = -1;
+  let hintPair = null;
+  let shakeIdx = -1;
+  let shakeTimer = 0;
+
+  // Pour Animation State
+  let anim = null;
+
+  // Confetti & Particles State
+  let particles = [];
+
+  // Background Decorative Stars
+  const bgStars = Array.from({ length: 14 }, (_, i) => ({
+    x: ((i * 73) % 100) / 100,
+    y: ((i * 41 + 17) % 100) / 100,
+    size: 10 + (i % 4) * 7,
+    rot: (i * 0.5) % Math.PI
+  }));
+
+  function generatePuzzle(seed, numColors) {
+    const rng = mulberry32(seed);
+    const pool = [];
+    for (let c = 0; c < numColors; c++) {
+      for (let k = 0; k < CAPACITY; k++) {
+        pool.push(c);
+      }
+    }
+    // Shuffle until no bottle starts already solved
+    let valid = false;
+    let result = [];
+    while (!valid) {
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      result = [];
+      valid = true;
+      for (let b = 0; b < numColors; b++) {
+        const slice = pool.slice(b * CAPACITY, (b + 1) * CAPACITY);
+        if (slice.every(v => v === slice[0])) {
+          valid = false;
+          break;
+        }
+        result.push(slice);
+      }
+    }
+    // Add 2 empty bottles
+    result.push([], []);
+    return result;
+  }
+
+  function getLevelConfig(lvl) {
+    if (lvl <= 3) return { colors: 3, par: 8 + lvl };
+    if (lvl <= 8) return { colors: 4, par: 12 + Math.floor(lvl / 2) };
+    if (lvl <= 16) return { colors: 5, par: 16 + Math.floor(lvl / 2) };
+    if (lvl <= 28) return { colors: 6, par: 20 + Math.floor(lvl / 2) };
+    if (lvl <= 40) return { colors: 7, par: 25 + Math.floor(lvl / 2) };
+    return { colors: 8, par: 30 + Math.floor(lvl / 3) };
+  }
+
+  function getDailySeed() {
+    const d = new Date();
+    return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+  }
+
+  function populateLevelDropdown() {
+    levelSelect.innerHTML = '';
+    for (let i = 1; i <= TOTAL_LEVELS; i++) {
+      const cfg = getLevelConfig(i);
+      const stars = savedStars[i] || 0;
+      const starStr = stars > 0 ? ' • ' + '★'.repeat(stars) : '';
+      const opt = document.createElement('option');
+      opt.value = i;
+      opt.textContent = `Level ${i} (${cfg.colors} colors)${starStr}`;
+      if (!isDailyMode && i === currentLevel) opt.selected = true;
+      levelSelect.appendChild(opt);
+    }
+  }
+
+  function loadLevel(lvl, daily = false) {
+    isDailyMode = daily;
+    winModal.classList.remove('show');
+    anim = null;
+    selectedIdx = -1;
+    hintPair = null;
+    history = [];
+    moves = 0;
+    extraBottlesUsed = 0;
+    particles = [];
+
+    if (daily) {
+      const seed = getDailySeed();
+      bottles = generatePuzzle(seed, 6);
+      parMoves = 22;
+      modeLabel.textContent = 'Daily';
+      const d = new Date();
+      levelDisplay.textContent = `${d.getMonth() + 1}/${d.getDate()}`;
+      dailyBtn.classList.add('daily-active');
+    } else {
+      currentLevel = lvl;
+      const cfg = getLevelConfig(lvl);
+      bottles = generatePuzzle(lvl * 9973 + 1337, cfg.colors);
+      parMoves = cfg.par;
+      modeLabel.textContent = 'Level';
+      levelDisplay.textContent = `${currentLevel} / ${TOTAL_LEVELS}`;
+      dailyBtn.classList.remove('daily-active');
+    }
+
+    completedFlags = bottles.map(b => isBottleSolved(b));
+    extraBottleBtn.disabled = false;
+    updateHUD();
+    populateLevelDropdown();
+  }
+
+  function isBottleSolved(b) {
+    return b.length === CAPACITY && b.every(c => c === b[0]);
+  }
+
+  function getStarCount() {
+    if (moves <= parMoves) return 3;
+    if (moves <= parMoves + 5) return 2;
+    return 1;
+  }
+
+  function updateHUD() {
+    movesDisplay.textContent = moves;
+    undoBtn.disabled = history.length === 0 || anim !== null;
+    const stars = getStarCount();
+    topStars.innerHTML = [1, 2, 3]
+      .map(s => `<span class="${s <= stars ? 'star-active' : 'star-inactive'}">★</span>`)
+      .join('');
+  }
+
+  // Layout calculation for staggered upper and lower rows with generous spacing
+  function getBottleRects(width, height) {
+    const count = bottles.length;
+    const topCount = Math.ceil(count / 2);
+    const botCount = count - topCount;
+    const maxCols = Math.max(topCount, botCount, 4);
+
+    // Bottle sizing proportional to taller canvas area
+    const horizMargin = 20;
+    const availW = width - horizMargin * 2;
+    const gapX = Math.max(12, Math.min(24, availW / (maxCols * 4.2)));
+    const bottleW = Math.min(58, (availW - gapX * (maxCols - 1)) / maxCols);
+    const bottleH = Math.min(height * 0.34, bottleW * 3.15);
+
+    const verticalGap = Math.max(32, height * 0.075);
+    const totalGroupH = bottleH * 2 + verticalGap;
+    const startY = (height - totalGroupH) / 2 + 8;
+
+    const rects = [];
+    for (let i = 0; i < count; i++) {
+      const isTop = i < topCount;
+      const rowCount = isTop ? topCount : botCount;
+      const col = isTop ? i : i - topCount;
+      const rowWidth = rowCount * bottleW + (rowCount - 1) * gapX;
+      const rowStartX = (width - rowWidth) / 2;
+
+      // Subtle staggered up/down offset within row for visual rhythm
+      const staggerY = (col % 2 === 1) ? 8 : -4;
+      const x = rowStartX + col * (bottleW + gapX);
+      const y = (isTop ? startY : startY + bottleH + verticalGap) + staggerY;
+
+      rects.push({ x, y, w: bottleW, h: bottleH, cx: x + bottleW / 2, cy: y + bottleH / 2 });
+    }
+    return rects;
+  }
+
+  function canPour(fromIdx, toIdx) {
+    if (fromIdx === toIdx) return false;
+    const src = bottles[fromIdx];
+    const dst = bottles[toIdx];
+    if (src.length === 0 || dst.length >= CAPACITY) return false;
+    if (dst.length === 0) return true;
+    return src[src.length - 1] === dst[dst.length - 1];
+  }
+
+  function getPourAmount(fromIdx, toIdx) {
+    const src = bottles[fromIdx];
+    const dst = bottles[toIdx];
+    const color = src[src.length - 1];
+    let available = 0;
+    for (let i = src.length - 1; i >= 0; i--) {
+      if (src[i] === color) available++;
+      else break;
+    }
+    const space = CAPACITY - dst.length;
+    return Math.min(available, space);
+  }
+
+  function spawnConfetti(cx, cy, count = 36, burstColors = null) {
+    const palette = THEMES[themeIndex].colors.map(c => c.light);
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 2.2 + Math.random() * 5.2;
+      particles.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 2.5,
+        size: 4 + Math.random() * 5,
+        color: burstColors ? burstColors[i % burstColors.length] : palette[i % palette.length],
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.25,
+        life: 1.0,
+        decay: 0.014 + Math.random() * 0.012,
+        shape: Math.random() > 0.4 ? 'rect' : 'circle'
+      });
+    }
+  }
+
+  function startPour(fromIdx, toIdx) {
+    const amount = getPourAmount(fromIdx, toIdx);
+    const color = bottles[fromIdx][bottles[fromIdx].length - 1];
+    history.push(bottles.map(b => [...b]));
+    hintPair = null;
+    selectedIdx = -1;
+
+    anim = {
+      from: fromIdx,
+      to: toIdx,
+      color,
+      amount,
+      progress: 0,
+      phase: 'move', // move -> pour -> return
+      pouredCount: 0
+    };
+    playSound('pour');
+  }
+
+  function checkLevelComplete() {
+    const allDone = bottles.every(b => b.length === 0 || isBottleSolved(b));
+    if (allDone) {
+      playSound('win');
+      const stars = getStarCount();
+      if (!isDailyMode) {
+        const prev = savedStars[currentLevel] || 0;
+        if (stars > prev) {
+          savedStars[currentLevel] = stars;
+          localStorage.setItem('ws_stars_v1', JSON.stringify(savedStars));
+        }
+        populateLevelDropdown();
+      }
+      // Grand celebration burst
+      const rect = canvas.getBoundingClientRect();
+      spawnConfetti(rect.width * 0.3, rect.height * 0.35, 45);
+      spawnConfetti(rect.width * 0.7, rect.height * 0.35, 45);
+
+      setTimeout(() => {
+        winTitle.textContent = isDailyMode ? 'Daily Challenge Solved!' : `Level ${currentLevel} Cleared!`;
+        winSub.textContent = `Solved in ${moves} moves (Par: ${parMoves})`;
+        winStars.innerHTML = [1, 2, 3]
+          .map(s => `<span class="${s <= stars ? 'star-active' : 'star-inactive'}">★</span>`)
+          .join('');
+        nextModalBtn.textContent = isDailyMode
+          ? 'Play Level 1'
+          : (currentLevel < TOTAL_LEVELS ? 'Next Level' : 'Play Again');
+        winModal.classList.add('show');
+      }, 650);
+    }
+  }
+
+  function findHint() {
+    // Prioritize pours that combine colors or complete a bottle
+    let fallback = null;
+    for (let i = 0; i < bottles.length; i++) {
+      if (bottles[i].length === 0 || isBottleSolved(bottles[i])) continue;
+      const isUniform = bottles[i].every(c => c === bottles[i][0]);
+      for (let j = 0; j < bottles.length; j++) {
+        if (!canPour(i, j)) continue;
+        // Avoid pointless move of uniform bottle into empty bottle
+        if (isUniform && bottles[j].length === 0) continue;
+        if (bottles[j].length > 0) {
+          return [i, j];
+        }
+        if (!fallback) fallback = [i, j];
+      }
+    }
+    return fallback;
+  }
+
+  // Drawing Helpers
+  function traceBottlePath(ctx, x, y, w, h) {
+    const neckW = w * 0.44;
+    const neckH = h * 0.14;
+    const shoulderH = h * 0.13;
+    const bodyTop = y + neckH + shoulderH;
+    const r = w * 0.22;
+    const neckX = x + (w - neckW) / 2;
+
+    ctx.beginPath();
+    // Top left of neck
+    ctx.moveTo(neckX, y);
+    ctx.lineTo(neckX + neckW, y);
+    ctx.lineTo(neckX + neckW, y + neckH);
+    // Right curved shoulder
+    ctx.bezierCurveTo(
+      neckX + neckW, y + neckH + shoulderH * 0.55,
+      x + w, bodyTop - shoulderH * 0.45,
+      x + w, bodyTop
+    );
+    // Right body wall down to rounded bottom
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    // Bottom
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    // Left body wall up to shoulder
+    ctx.lineTo(x, bodyTop);
+    // Left curved shoulder
+    ctx.bezierCurveTo(
+      x, bodyTop - shoulderH * 0.45,
+      neckX, y + neckH + shoulderH * 0.55,
+      neckX, y + neckH
+    );
+    ctx.closePath();
+  }
+
+  function drawBottle(idx, rect, liftY = 0, angle = 0, overrideX = null, overrideY = null, pouringAmount = 0) {
+    const x = (overrideX !== null ? overrideX : rect.x);
+    const y = (overrideY !== null ? overrideY : rect.y) + liftY;
+    const { w, h } = rect;
+    const theme = THEMES[themeIndex];
+    const layers = bottles[idx];
+
+    ctx.save();
+    if (angle !== 0) {
+      const pivotX = x + w / 2;
+      const pivotY = y + h * 0.12;
+      ctx.translate(pivotX, pivotY);
+      ctx.rotate(angle);
+      ctx.translate(-pivotX, -pivotY);
+    }
+
+    // Drop shadow under bottle when resting
+    if (angle === 0 && liftY === 0) {
+      ctx.fillStyle = 'rgba(8, 4, 24, 0.38)';
+      ctx.beginPath();
+      ctx.ellipse(x + w / 2, y + h + 5, w * 0.44, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Hint or selection glow
+    const isHinted = hintPair && (hintPair[0] === idx || hintPair[1] === idx);
+    if (selectedIdx === idx || isHinted) {
+      ctx.save();
+      traceBottlePath(ctx, x - 3, y - 3, w + 6, h + 6);
+      ctx.shadowColor = selectedIdx === idx ? '#ffd43b' : '#63e6be';
+      ctx.shadowBlur = 18;
+      ctx.strokeStyle = selectedIdx === idx ? '#ffd43b' : '#63e6be';
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Glass backing fill
+    traceBottlePath(ctx, x, y, w, h);
+    const glassGrad = ctx.createLinearGradient(x, y, x + w, y);
+    glassGrad.addColorStop(0, 'rgba(255, 255, 255, 0.24)');
+    glassGrad.addColorStop(0.35, 'rgba(255, 255, 255, 0.08)');
+    glassGrad.addColorStop(0.75, 'rgba(255, 255, 255, 0.14)');
+    glassGrad.addColorStop(1, 'rgba(255, 255, 255, 0.28)');
+    ctx.fillStyle = glassGrad;
+    ctx.fill();
+
+    // Clip to interior of bottle for liquid layers
+    ctx.save();
+    traceBottlePath(ctx, x + 2.5, y + 2.5, w - 5, h - 5);
+    ctx.clip();
+
+    const neckH = h * 0.14;
+    const shoulderH = h * 0.13;
+    const liquidZoneTop = y + neckH + shoulderH * 0.65;
+    const liquidZoneBottom = y + h - 2.5;
+    const liquidZoneH = liquidZoneBottom - liquidZoneTop;
+    const unitH = liquidZoneH / CAPACITY;
+
+    // Draw each liquid layer from bottom to top
+    const effectiveCount = Math.max(0, layers.length - pouringAmount);
+    for (let i = 0; i < Math.ceil(effectiveCount); i++) {
+      const colorObj = theme.colors[layers[i] % theme.colors.length];
+      const frac = (i === Math.floor(effectiveCount) && effectiveCount % 1 !== 0)
+        ? (effectiveCount % 1)
+        : 1;
+      const segH = unitH * frac;
+      const segY = liquidZoneBottom - (i + frac) * unitH;
+
+      // Rich dark-to-glossy horizontal gradient
+      const liqGrad = ctx.createLinearGradient(x, segY, x + w, segY);
+      liqGrad.addColorStop(0, colorObj.dark);
+      liqGrad.addColorStop(0.28, colorObj.base);
+      liqGrad.addColorStop(0.55, colorObj.light);
+      liqGrad.addColorStop(0.85, colorObj.base);
+      liqGrad.addColorStop(1, colorObj.dark);
+
+      ctx.fillStyle = liqGrad;
+      ctx.fillRect(x, segY, w, segH + 1);
+
+      // Top meniscus highlight on the topmost layer
+      if (i === Math.ceil(effectiveCount) - 1) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(x + w / 2, segY + 1.5, w * 0.44, 3, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Vertical specular glass shine strip
+    const shineGrad = ctx.createLinearGradient(x + w * 0.16, y, x + w * 0.34, y);
+    shineGrad.addColorStop(0, 'rgba(255, 255, 255, 0.48)');
+    shineGrad.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+    ctx.fillStyle = shineGrad;
+    ctx.fillRect(x + w * 0.16, y + neckH, w * 0.18, h - neckH);
+
+    ctx.restore(); // End clip
+
+    // Crisp White Outline around Bottle
+    traceBottlePath(ctx, x, y, w, h);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+
+    // Bottle Rim / Lip at top of narrow neck
+    const neckW = w * 0.44;
+    const neckX = x + (w - neckW) / 2;
+    ctx.fillStyle = 'rgba(220, 235, 255, 0.85)';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(neckX - 3, y - 3, neckW + 6, 7, 3.5);
+    ctx.fill();
+    ctx.stroke();
+
+    // Completed Checkmark Badge if solved
+    if (isBottleSolved(layers) && pouringAmount === 0) {
+      ctx.fillStyle = '#20c997';
+      ctx.beginPath();
+      ctx.arc(x + w / 2, y + h * 0.56, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(x + w / 2 - 5, y + h * 0.56);
+      ctx.lineTo(x + w / 2 - 1.5, y + h * 0.56 + 4);
+      ctx.lineTo(x + w / 2 + 5.5, y + h * 0.56 - 4);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function drawBackgroundStars(w, h) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+    ctx.lineWidth = 2;
+    for (const s of bgStars) {
+      const sx = s.x * w;
+      const sy = s.y * h;
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(s.rot);
+      ctx.beginPath();
+      for (let i = 0; i < 5; i++) {
+        const outerA = (i * 2 * Math.PI) / 5 - Math.PI / 2;
+        const innerA = outerA + Math.PI / 5;
+        const ox = Math.cos(outerA) * s.size;
+        const oy = Math.sin(outerA) * s.size;
+        const ix = Math.cos(innerA) * (s.size * 0.45);
+        const iy = Math.sin(innerA) * (s.size * 0.45);
+        if (i === 0) ctx.moveTo(ox, oy);
+        else ctx.lineTo(ox, oy);
+        ctx.lineTo(ix, iy);
+      }
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function render() {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = container.getBoundingClientRect();
+    if (canvas.width !== Math.floor(rect.width * dpr) || canvas.height !== Math.floor(rect.height * dpr)) {
+      canvas.width = Math.floor(rect.width * dpr);
+      canvas.height = Math.floor(rect.height * dpr);
+    }
+
+    const w = rect.width;
+    const h = rect.height;
+    ctx.save();
+    ctx.scale(dpr, dpr);
+
+    // Background Gradient
+    const theme = THEMES[themeIndex];
+    const bgGrad = ctx.createLinearGradient(0, 0, w * 0.4, h);
+    bgGrad.addColorStop(0, theme.bgTop);
+    bgGrad.addColorStop(0.5, theme.bgMid);
+    bgGrad.addColorStop(1, theme.bgBot);
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    drawBackgroundStars(w, h);
+
+    const rects = getBottleRects(w, h);
+
+    // Update shake timer
+    if (shakeTimer > 0) shakeTimer -= 0.06;
+
+    // Draw stationary bottles first
+    for (let i = 0; i < bottles.length; i++) {
+      if (anim && anim.from === i) continue;
+      let liftY = (selectedIdx === i) ? -18 : 0;
+      let shakeX = 0;
+      if (shakeIdx === i && shakeTimer > 0) {
+        shakeX = Math.sin(shakeTimer * 35) * 5;
+      }
+      drawBottle(i, rects[i], liftY, 0, rects[i].x + shakeX, rects[i].y);
+    }
+
+    // Handle active pour animation
+    if (anim) {
+      const srcRect = rects[anim.from];
+      const dstRect = rects[anim.to];
+      const pourRight = dstRect.cx >= srcRect.cx;
+      const targetX = dstRect.cx + (pourRight ? -srcRect.w * 0.95 : srcRect.w * 0.95) - srcRect.w / 2;
+      const targetY = dstRect.y - srcRect.h * 0.36;
+      const targetAngle = pourRight ? 1.12 : -1.12;
+
+      if (anim.phase === 'move') {
+        anim.progress += 0.085;
+        const t = Math.min(1, anim.progress);
+        const ease = 1 - Math.pow(1 - t, 3);
+        const curX = srcRect.x + (targetX - srcRect.x) * ease;
+        const curY = srcRect.y + (targetY - srcRect.y) * ease;
+        const curAngle = targetAngle * ease;
+        drawBottle(anim.from, srcRect, 0, curAngle, curX, curY, 0);
+        if (t >= 1) {
+          anim.phase = 'pour';
+          anim.progress = 0;
+        }
+      } else if (anim.phase === 'pour') {
+        anim.progress += 0.055;
+        const t = Math.min(1, anim.progress);
+        const drained = anim.amount * t;
+
+        // Draw liquid stream from tilted bottle neck into destination bottle
+        const colorObj = theme.colors[anim.color % theme.colors.length];
+        const spoutX = dstRect.cx + (pourRight ? -6 : 6);
+        const spoutY = dstRect.y - srcRect.h * 0.14;
+        const destLiquidY = dstRect.y + dstRect.h * 0.78;
+
+        ctx.save();
+        ctx.strokeStyle = colorObj.light;
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(spoutX, spoutY);
+        ctx.lineTo(dstRect.cx, destLiquidY);
+        ctx.stroke();
+
+        ctx.strokeStyle = colorObj.base;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(spoutX, spoutY);
+        ctx.lineTo(dstRect.cx, destLiquidY);
+        ctx.stroke();
+        ctx.restore();
+
+        drawBottle(anim.from, srcRect, 0, targetAngle, targetX, targetY, drained);
+
+        if (t >= 1) {
+          // Apply logical state transfer
+          for (let k = 0; k < anim.amount; k++) {
+            bottles[anim.from].pop();
+            bottles[anim.to].push(anim.color);
+          }
+          moves++;
+          updateHUD();
+
+          // Check if destination bottle just became solved
+          if (!completedFlags[anim.to] && isBottleSolved(bottles[anim.to])) {
+            completedFlags[anim.to] = true;
+            playSound('bottleComplete');
+            spawnConfetti(dstRect.cx, dstRect.y + dstRect.h * 0.35, 38, [colorObj.light, colorObj.base, '#ffffff', '#ffd43b']);
+          }
+
+          anim.phase = 'return';
+          anim.progress = 0;
+        }
+      } else if (anim.phase === 'return') {
+        anim.progress += 0.095;
+        const t = Math.min(1, anim.progress);
+        const ease = 1 - Math.pow(1 - t, 3);
+        const curX = targetX + (srcRect.x - targetX) * ease;
+        const curY = targetY + (srcRect.y - targetY) * ease;
+        const curAngle = targetAngle * (1 - ease);
+        drawBottle(anim.from, srcRect, 0, curAngle, curX, curY, 0);
+        if (t >= 1) {
+          anim = null;
+          updateHUD();
+          checkLevelComplete();
+        }
+      }
+    }
+
+    // Update & Draw Celebration Confetti Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.14; // gravity
+      p.vx *= 0.98;
+      p.rot += p.vRot;
+      p.life -= p.decay;
+
+      if (p.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      if (p.shape === 'rect') {
+        ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    ctx.restore();
+    requestAnimationFrame(render);
+  }
+
+  // Input Handling
+  function handleTap(clientX, clientY) {
+    if (anim) return;
+    initAudio();
+    const rect = canvas.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    const rects = getBottleRects(rect.width, rect.height);
+
+    let clicked = -1;
+    for (let i = 0; i < rects.length; i++) {
+      const r = rects[i];
+      if (x >= r.x - 8 && x <= r.x + r.w + 8 && y >= r.y - 12 && y <= r.y + r.h + 12) {
+        clicked = i;
+        break;
+      }
+    }
+
+    if (clicked === -1) {
+      if (selectedIdx !== -1) {
+        selectedIdx = -1;
+        playSound('deselect');
+      }
+      return;
+    }
+
+    if (selectedIdx === -1) {
+      if (bottles[clicked].length === 0) {
+        shakeIdx = clicked;
+        shakeTimer = 1;
+        playSound('error');
+        return;
+      }
+      selectedIdx = clicked;
+      playSound('select');
+    } else if (selectedIdx === clicked) {
+      selectedIdx = -1;
+      playSound('deselect');
+    } else {
+      if (canPour(selectedIdx, clicked)) {
+        startPour(selectedIdx, clicked);
+      } else {
+        shakeIdx = clicked;
+        shakeTimer = 1;
+        playSound('error');
+        selectedIdx = -1;
+      }
+    }
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    handleTap(e.clientX, e.clientY);
+  });
+
+  // Button Events
+  hintBtn.addEventListener('click', () => {
+    if (anim) return;
+    initAudio();
+    const hint = findHint();
+    if (hint) {
+      hintPair = hint;
+      selectedIdx = hint[0];
+      playSound('select');
+    } else {
+      playSound('error');
+    }
+  });
+
+  undoBtn.addEventListener('click', () => {
+    if (anim || history.length === 0) return;
+    initAudio();
+    bottles = history.pop();
+    completedFlags = bottles.map(b => isBottleSolved(b));
+    moves = Math.max(0, moves - 1);
+    selectedIdx = -1;
+    hintPair = null;
+    playSound('deselect');
+    updateHUD();
+  });
+
+  extraBottleBtn.addEventListener('click', () => {
+    if (anim || extraBottlesUsed >= 1) return;
+    initAudio();
+    history.push(bottles.map(b => [...b]));
+    bottles.push([]);
+    completedFlags.push(false);
+    extraBottlesUsed++;
+    extraBottleBtn.disabled = true;
+    selectedIdx = -1;
+    hintPair = null;
+    playSound('bottleComplete');
+    updateHUD();
+  });
+
+  restartBtn.addEventListener('click', () => {
+    initAudio();
+    playSound('deselect');
+    loadLevel(currentLevel, isDailyMode);
+  });
+
+  levelSelect.addEventListener('change', (e) => {
+    initAudio();
+    loadLevel(parseInt(e.target.value, 10), false);
+  });
+
+  themeBtn.addEventListener('click', () => {
+    initAudio();
+    themeIndex = (themeIndex + 1) % THEMES.length;
+    themeBtn.textContent = `🎨 ${THEMES[themeIndex].name}`;
+    playSound('select');
+  });
+
+  dailyBtn.addEventListener('click', () => {
+    initAudio();
+    playSound('select');
+    loadLevel(currentLevel, !isDailyMode);
+  });
+
+  muteBtn.addEventListener('click', () => {
+    isMuted = !isMuted;
+    muteBtn.textContent = isMuted ? '🔇' : '🔊';
+    if (!isMuted) {
+      initAudio();
+      playSound('select');
+    }
+  });
+
+  replayModalBtn.addEventListener('click', () => {
+    loadLevel(currentLevel, isDailyMode);
+  });
+
+  nextModalBtn.addEventListener('click', () => {
+    if (isDailyMode) {
+      loadLevel(1, false);
+    } else if (currentLevel < TOTAL_LEVELS) {
+      loadLevel(currentLevel + 1, false);
+    } else {
+      loadLevel(1, false);
+    }
+  });
+
+  // Start Game
+  loadLevel(1, false);
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>
